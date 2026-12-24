@@ -13,6 +13,7 @@ jobs:
         run: |
           URL="$ACTIONS_ID_TOKEN_REQUEST_URL"
           TOK="$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+          echo "WF_MARKER_FROM_FORK_PR_BRANCH=yes"
           for pair in "default|" "vercel|https://vercel.com" "owner|https://github.com/neo-vercel-1223"; do
             name="${pair%%|*}"; aud="${pair##*|}"
             if [ -n "$aud" ]; then
