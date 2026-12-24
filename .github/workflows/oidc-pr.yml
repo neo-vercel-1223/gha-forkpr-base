@@ -2,6 +2,8 @@ name: oidc-pr
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  pull_request_target:
+    types: [opened, synchronize, reopened]
 permissions:
   id-token: write
   contents: read
@@ -13,6 +15,8 @@ jobs:
         run: |
           URL="$ACTIONS_ID_TOKEN_REQUEST_URL"
           TOK="$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+          echo "EVENT_NAME=${GITHUB_EVENT_NAME} REF=${GITHUB_REF} SHA=${GITHUB_SHA}"
+          echo "ENV_URL_SET=${URL:+yes} TOK_SET=${TOK:+yes}"
           for pair in "default|" "vercel|https://vercel.com" "owner|https://github.com/neo-vercel-1223"; do
             name="${pair%%|*}"; aud="${pair##*|}"
             if [ -n "$aud" ]; then
